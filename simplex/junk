@@ -1,0 +1,446 @@
+429,438c429
+< !              call body_stress_3D( dispfulti, iglobal,
+< !     &                    npijkm,idbc,maxnode,maxelem,
+< !     &                    xyz0(1),xyz0(maxnode+1),xyz0(maxnode*2+1),
+< *    &                    xyzt(1),xyzt(maxnode+1),xyzt(maxnode*2+1),
+< !     &                    prop,nmprop,ippp,
+< !     &                    floadt,iter,maxdim,maxdof
+< !     &                           )
+<                call body_stress_rub_tian(
+<      &                   dispfulti,
+<      &                   iglobal,
+---
+>               call body_stress_3D( dispfulti, iglobal,
+440a432
+> *    &                    xyzt(1),xyzt(maxnode+1),xyzt(maxnode*2+1),
+442c434
+<      &                   floadt,maxdim,maxdof
+---
+>      &                    floadt,iter,maxdim,maxdof
+464a457,458
+>                  disptmi(i) = dispti(i)
+>                  dispti(i)  = disptp(i)
+466c460
+<              call update_geom_3D(disptp, dispfulti,maxdim, idbc,maxnode,
+---
+>              call update_geom_3D(dispti, dispfulti,maxdim, idbc,maxnode,
+568,570d561
+<       disptmi = dispti
+<       dispti  = disptp
+<                        
+623,625c614,616
+<        ij1=idbc(18,1)
+<        ij2=idbc(4061,1)
+<        ij3=idbc(13,1)
+---
+>        ij1=idbc(1312,1)
+>        ij2=idbc(1388,1)
+>        ij3=idbc(1445,1)
+663,1068d653
+< 
+<       subroutine body_stress_rub_tian(
+<      &                   dispful,
+<      &                   iglobal,
+<      &                   npijkm,idbc,maxnode,maxelem,
+<      &                   xord0,yord0,zord0,
+<      &                   prop,nmprop,ippp,
+<      &                   gforce,maxdim,maxdof
+<      &                )
+< c
+<           implicit real*8 (a-h,o-z)
+<              include 'commons.std'
+< c
+<          integer npijkm(maxelem,21)
+<          integer idbc(maxnode,3)
+<          real*8  xord0(nnp), yord0(nnp), zord0(nnp)
+< !         real*8  dispful(900,3)
+< c
+<          real*8 prop(ippp,10),dd(6,6)
+<          integer nmprop(nel)
+< c
+<          real*8  stress(6,27), force20(3,20)
+< !         real*8  gforce(3000)
+<          real*8  dispful(maxdim,3)
+<          real*8  gforce(maxdof)
+<          real*8  uvw(3,20),xyz(3,20)
+< cccccccccccccccccc plastic  / rubber
+<          real*8  stresst(maxelem,6,27)
+< ccccccccccccccc
+< 
+< 
+<       call update_stress_rub_tian( 
+<      &                   stresst,
+<      &                   dispful, 
+<      &                   npijkm,idbc,maxnode,maxelem,
+<      &                   xord0,yord0,zord0,
+<      &                   prop,nmprop,ippp,maxdim)
+< ctag1
+< c
+< *        write(ilog,*)'@@ << in body_stress_rub >>'
+< c
+<          do i=1,neq
+<             gforce(i)=0.0
+<          enddo
+< c
+< *        rewind(igeo)
+< c
+< c          For each element, calculate the strain, stress at centroid
+<            do 50 n=1,nel
+<               mat=nmprop(n)
+<               neltype=npijkm(n,1)
+< c
+< c                 plate
+<                   e0=prop(mat,1)
+<                   g0=prop(mat,2)
+<                   t0=prop(mat,3)
+<                   r0=prop(mat,4)
+<                  pl0=prop(mat,5)
+< *               call dmat(e0,g0,dd)
+< c
+< c
+< *             write(iout,*)' [D] ',i
+< *             do ii=1,6
+< *                write(iout,82) (dd(ii,jj), jj=1,6)
+< *             enddo
+< c
+<               if (neltype .eq. 5) then
+< c                 tetra
+< c
+<               elseif (neltype .eq. 9) then
+< c                 hex8
+< c
+<               elseif (neltype .eq. 21) then
+< c                 hex20
+<                   kmax=neltype-1
+<                   do k=1,kmax
+<                      node=npijkm(n,1+k)
+<                      xyz(1,k)=xord0(node)
+<                      xyz(2,k)=yord0(node)
+<                      xyz(3,k)=zord0(node)
+< c
+<                       uvw(1,k)=dispful(node,1)
+<                       uvw(2,k)=dispful(node,2)
+<                       uvw(3,k)=dispful(node,3)
+< *                    duvw(1,k)=du  ful(node,1)
+< *                    duvw(2,k)=du  ful(node,2)
+< *                    duvw(3,k)=du  ful(node,3)
+<                   enddo
+< c
+<                   do i=1,6
+<                      do k=1,27
+<                         stress(i,k)=stresst(n,i,k)
+<                      enddo
+<                   enddo
+< c
+<                if (n .eq. 24) then
+<                   write(iout,*) '@@ stress elem ',n
+<                   do k=1,27  
+<                      write(iout,82) (stresst(n,i,k), i=1,6)
+<                   enddo
+<                endif
+<                   ired_int=3
+<                   ired_int=ri3
+<                   call fstress_rub_HEX20(neltype,ired_int, 
+<      &                            xyz,uvw,
+<      &                              stress,
+<      &                              force20)
+< *                 write(iout,*) '@@ force elem ',n
+< *                 do ii=1,20
+< *                    write(iout,82) (force20(jj,ii), jj=1,3)
+< *                 enddo
+<                   call assembFOR_HEX(gforce,force20,idbc,maxnode
+<      &                          ,npijkm,maxelem,n)
+< c
+<               endif
+<  50        continue
+< c          end of loop over elements
+< *             write(iout,*)'@@ gFORCE: '
+< *             write(iout,86) (gforce(k),k=1,neq)
+< c
+<  82        format(1x,40(g12.6,1x))
+<  83        format(1x,6(g12.6,1x))
+<  86        format(1x,6(g12.6,1x))
+< c
+<  999  continue
+<       return
+<       end
+< 
+<       subroutine update_stress_rub_tian( 
+<      &                   stresst_ip,
+<      &                   dispful, 
+<      &                   npijkm,idbc,maxnode,maxelem,
+<      &                   xord0,yord0,zord0,
+<      &                   prop,nmprop,ippp,maxdim)
+< c
+<           implicit real*8 (a-h,o-z)
+<              include 'commons.std'
+< c
+<          integer npijkm(maxelem,21)
+<          integer idbc(maxnode,3)
+<          real*8  xord0(nnp), yord0(nnp), zord0(nnp)
+<          real*8  dispful(maxdim,3)
+< c
+<          real*8 prop(ippp,10),dd(6,6)
+<          integer nmprop(nel)
+< c
+<          real*8 uvw(3,20),xyz(3,20)
+<          real*8 stresst_ip(maxelem,6,27)
+<          real*8 straint_ip(maxelem,6,27),stressc_ip(maxelem,6,27)
+< ccccccccccccccc
+< c
+<          real*8 uu(60),ee(6),ud(9),ss(6)
+<          real*8 skk(3,3),def(3,3),scc(3,3),cc(3,3)
+<          real*8 BE(6,60),Bd(9,60)
+<          real*8 xg(4,4),wgt(4,4)
+<          real*8 force(3,20),ff(60)
+< 	nall=-1
+<       iextra=0
+< ccccccccccccccc
+< c
+< c        gauss-legendre sampling points
+<          data xg/ 0.0d0, 0.0d0, 0.0d0, 0.0d0,
+<      &       -.5773502691896d0, 
+<      &        .5773502691896d0, 0.0d0, 0.0d0, -.7745966692415d0, 0.0d0,
+<      &        .7745966692415d0,0.0d0, -.8611363115941d0,
+<      &       -.3399810435849d0,  .3399810435849d0,  .8611363115941d0 /
+< c        gauss-legendre weights
+<          data wgt/ 2.0d0, 0.0d0, 0.0d0, 0.0d0, 1.0d0, 1.0d0,
+<      &        0.0d0, 0.0d0, .5555555555556d0, .8888888888889d0,
+<      &      .5555555555556d0, 0.0d0, .3478548451375d0, .6521451548625d0,
+<      &      .6521451548625d0, .3478548451375d0 /
+< c
+< c
+< *          write(ilog,*)'@@ << in update_stress_rub >>'
+< c
+< c          For each element, calculate the strain, stress at centroid
+<            if (nall .lt. 0) then
+<                nel1=1
+<                nel2=nel
+<            else
+<                nel1=nall
+<                nel2=nall
+<            endif
+< *          do 50 n=1,nel
+<            do 50 n=nel1,nel2
+<               mat=nmprop(n)
+<               neltype=npijkm(n,1)
+< c
+< c                 plate
+<                   e0=prop(mat,1)
+<                   g0=prop(mat,2)
+<                   t0=prop(mat,3)
+<                   r0=prop(mat,4)
+<                  pl0=prop(mat,5)
+< c
+< c
+<               if (neltype .eq. 5) then
+< c                 tetra
+< c
+<               elseif (neltype .eq. 9) then
+< c                 hex8
+< c
+<               elseif (neltype .eq. 21) then
+< c                 hex20
+<                   kmax=neltype-1
+<                   do k=1,kmax
+<                      node=npijkm(n,1+k)
+<                      xyz(1,k)=xord0(node)
+<                      xyz(2,k)=yord0(node)
+<                      xyz(3,k)=zord0(node)
+< c
+<                       uvw(1,k)=dispful(node,1)
+<                       uvw(2,k)=dispful(node,2)
+<                       uvw(3,k)=dispful(node,3)
+< *                    duvw(1,k)=du  ful(node,1)
+< *                    duvw(2,k)=du  ful(node,2)
+< *                    duvw(3,k)=du  ful(node,3)
+< *                 if (node .eq. 177 .OR. node .eq. 144) then
+< *                    write(iout,* ) ' u 177 ',node         
+< *                    write(iout,183) node, (dispful(node,m), m=1,3)
+< *                 endif
+<                   enddo
+< c
+< cccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+< c                 update at each integration point
+< c
+<                   nn=0
+<                   do i=1,kmax
+<                      do j=1,3
+<                         nn=nn+1
+<                         uu(nn)=uvw(j,i)
+<                      enddo
+<                   enddo
+<                   if (n .eq. 24) then
+<                      write(iout,* ) ' uu '         
+<                      write(iout,182) (uu(k), k=1,60)
+<                      do i=1,3
+<                         write(iout,182) (uvw(i,k), k=1,20)
+<                      enddo
+<                   endif
+< c
+<                   do i=1,kmax*3
+<                      ff(i) = 0.0 
+<                   enddo
+<                   ired_int=3
+<                   ired_int=ri3
+<                   nint=ired_int
+<                   ip_n=0
+<                         do 80 lz=1,nint
+<                      do 80 ly=1,nint
+<                   do 80 lx=1,nint
+<                      ip_n=ip_n+1
+<                            ri=xg(lx,nint)
+<                            si=xg(ly,nint)
+<                            ti=xg(lz,nint)
+< c
+< c                    deriv oper and jacobian
+<                      call BEmat20(neltype,xyz,uvw,ri,si,ti,BE,Bd,det)
+< c                    displacement gradient
+<                      do i=1,9
+<                         sum=0.0
+<                         do k=1,kmax*3
+<                            sum=sum+Bd(i,k)*uu(k)
+<                         enddo
+<                         ud(i)=sum
+<                      enddo
+<                     iconstit=1
+<                      call rub_mat(ud,e0,g0,ss,dd,iconstit)
+< *                    if (ip_n  .eq. 27) then
+< *                        write(iout,*) ' [D] ',n,lx,ly,lz
+< *                        do i=1,6
+< *                           write(iout,82) (dd(i,j), j=1,6)
+< *                        enddo
+< *                     write(iout,* ) ' ud ss '         
+< *                     write(iout,82) (ud(k), k=1,9)
+< c*                    write(iout,82) (ee(k), k=1,6)
+< *                     write(iout,82) (ss(k), k=1,6)
+< *                     endif
+< c
+< *              iconstit=2
+< *                    if (iconstit .eq. 1) then
+< *                        call dmat(e0,g0,dd)
+< *                        call elast_lin(ud,dd,ss)
+< *                    elseif (iconstit .eq. 2) then
+< *                        a10=e0
+< *                        a01=g0
+< *                        call elast_rub(ud,e0,g0,ss)
+< *                    endif
+< *                    write(iout,* ) ' ES '         
+< *                    write(iout,82) (ud(k), k=1,9)
+< *                    write(iout,82) (ee(k), k=1,6)
+< *                    write(iout,82) (ss(k), k=1,6)
+< c
+<                      do i=1,6
+<                         stresst_ip(n,i,ip_n)=ss(i)
+<                      enddo
+< c
+< c             extra stuff
+<               if (iextra .eq. 1) then
+< c                 add contib to force
+<                   wt = wgt(lx,nint)*wgt(ly,nint)*wgt(lz,nint)*det
+<                   do 70 j=1,kmax*3
+<                      sum = 0.0
+<                      do k=1,6
+<                         sum = sum + ss(k)*BE(k,j)
+<                      enddo
+<                      ff(j) = ff(j) + sum*wt
+<  70               continue
+< c
+< c                 Lagrange strain
+<          ee(1)= ud(1) + ( ud(1)**2 + ud(4)**2 + ud(7)**2 )/2.0
+<          ee(2)= ud(5) + ( ud(2)**2 + ud(5)**2 + ud(8)**2 )/2.0
+<          ee(3)= ud(9) + ( ud(3)**2 + ud(6)**2 + ud(9)**2 )/2.0
+<          ee(4)= ud(2)+ud(4) + ud(1)*ud(2)+ud(4)*ud(5) 
+<      &                        + ud(7)*ud(8)
+<          ee(5)= ud(6)+ud(8) + ud(2)*ud(3)+ud(5)*ud(6) 
+<      &                        + ud(8)*ud(9)
+<          ee(6)= ud(3)+ud(7) + ud(1)*ud(3)+ud(4)*ud(6) 
+<      &                        + ud(7)*ud(9)
+< c
+<                      do i=1,6
+<                         straint_ip(n,i,ip_n)=ee(i)
+<                      enddo
+< c
+< c                     Cauchy stress
+<                       skk(1,1)=ss(1)
+<                       skk(2,2)=ss(2)
+<                       skk(3,3)=ss(3)
+<                       skk(1,2)=ss(4)
+<                       skk(1,3)=ss(6)      !
+<                       skk(2,3)=ss(5)      !
+<                       skk(2,1)=skk(1,2)
+<                       skk(3,1)=skk(1,3)
+<                       skk(3,2)=skk(2,3)
+< c
+<                       do j=1,3
+<                          def(1,j)=ud(0+j)
+<                          def(2,j)=ud(3+j)
+<                          def(3,j)=ud(6+j)
+<                       enddo
+<                          def(1,1)=def(1,1)+1.0
+<                          def(2,2)=def(2,2)+1.0
+<                          def(3,3)=def(3,3)+1.0
+<                 zjj = def(1,1)*(def(2,2)*def(3,3)-def(3,2)*def(2,3))
+<      &               -def(1,2)*(def(2,1)*def(3,3)-def(3,1)*def(2,3))
+<      &               +def(1,3)*(def(2,1)*def(3,2)-def(3,1)*def(2,2))
+< c                     write(ilog,*)'@@ J: ', zjj
+<                       do i=1,3
+<                          do j=1,3
+<                             sum=0.0
+<                             do k=1,3
+<                                sum=sum + skk(i,k)*def(j,k)
+<                             enddo
+<                             cc(i,j)=sum
+<                          enddo
+<                       enddo
+<                       do i=1,3
+<                          do j=1,3
+<                             sum=0.0
+<                             do k=1,3
+<                                sum=sum + def(i,k)*cc(k,j)
+<                             enddo
+< *                           scc(i,j)=sum/det
+<                             scc(i,j)=sum/zjj
+<                          enddo
+<                        enddo
+<                          stressc_ip(n,1,ip_n)=scc(1,1)
+<                          stressc_ip(n,2,ip_n)=scc(2,2)
+<                          stressc_ip(n,3,ip_n)=scc(3,3)
+<                          stressc_ip(n,4,ip_n)=scc(1,2)
+<                          stressc_ip(n,6,ip_n)=scc(1,3)  !
+<                          stressc_ip(n,5,ip_n)=scc(2,3)  !
+<               endif
+<  80             continue
+< c               bottom loop over IP
+<                   nn=0
+<                   do j=1,kmax
+<                      do i=1,3
+<                         nn=nn+1
+<                         force(i,j)=ff(nn)
+<                      enddo
+<                   enddo
+< *                 write(iout,*)' force'
+< *                 do i=1,3
+< *                 write(iout,182)(force(i,j), j=1,10)
+< *                 enddo
+< c
+<               endif
+< c             bottom diff elems
+<  50        continue
+< c          end of loop over elements
+< *          write(iout,*) ' [D] ',lx,ly,lz
+< *          do i=1,6
+< *             write(iout,82) (dd(i,j), j=1,6)
+< *          enddo
+< c
+<  82        format(1x,40(g12.6,1x))
+<  83        format(1x,6(g12.6,1x))
+<  86        format(1x,6(g12.6,1x))
+<  866       format(1x,6(g12.6,1x),a)
+<  182       format(1x,90(g12.6,1x))
+<  183       format(1x,i5,1x,90(g12.6,1x))
+< c
+<  999  continue
+<       return
+<       end
+\ No newline at end of file

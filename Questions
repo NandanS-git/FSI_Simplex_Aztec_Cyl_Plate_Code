@@ -1,0 +1,15 @@
+CORE_SET_OUTER_BC.F90
+   set_outer_ghost_velcoity()
+       1. Why additional layers need to be set?
+
+CORE_PO_AZTEC.F90 and GCM_GHOSTCELL_UPDATE.F90
+   Why do you need to enforce pressure compatability even for Dirichlet B.C.?
+
+
+Which case is elastic material?
+
+
+Is implicit scheme being used at all?
+
+
+

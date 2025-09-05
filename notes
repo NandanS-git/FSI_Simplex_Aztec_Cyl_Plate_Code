@@ -1,0 +1,50 @@
+
+7.28.2011
+add force relaxation, changes in solve.f BOUNDARY_MOVE.F90 
+add fsi_delay, changes in  FSI_INTERFACE.F90
+
+8.2.2011
+CORE_PO_AZTEC.F90 update ghostcell before calculatingn residual
+In input.dat use more than 1 iterations for pressure solver for stationary case.
+
+9-22-2011  dai vicfsi_5.04 
+changes made in solv402.f nons402.f
+to facilitate the specification of pitching/flapping axis of arbitrary orientation.
+
+10-1-2011  dai  vicfsi.5.05
+changes are made so that the code can do multiple elastic bodies.
+files for each of the structures are separated in folders 1 2 3 ...
+now there are multiple processors involved in computing structure dynamics,
+Each processor computes one structure.
+use the nonstad.cpu to specify cpu # for structure( should be consistent with body #)
+changes are made so s.* files are numbered properly after restart.
+ Updated files:
+ MAIN.F90 PARALLEL_INIT.F90 FSI_INTERFACE.F90 BOUNDARY_MOVE.F90 nonstad/
+
+10-5-2011 dai
+change nons402.f to accept arbitrary kinematics.
+
+10-26-2011 dai
+change in solv402.f FSI_INTERFACE.F90
+accept different time step sizes in flow and nonstad solvers
+allow substep in nonstad.
+
+11-3-2011 dai
+nonstad/common.std, solv402.f dtin402.f
+So that code accepts different damping coefficient for ghost bar.
+
+11-13-2011 dai
+nonstad/nons402.f  add parameter a0 to shift the sinusoidal force.
+
+5-1-2012 F.-B. Tian
+using Tian_version solid solver instead of nonstad to solver the 3D structure.
+
+
+6-2-2012 F.-B. Tian
+Exclude the ghost point outside the body near the sharp corner.
+
+6-19-2012 F.-B. Tian
+Improve the pressure solver to taken into account the updated BC
+
+
+
